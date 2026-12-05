@@ -1,0 +1,65 @@
+{
+  "name": "squeeze-textures",
+  "version": "1.0.0",
+  "description": "Squeeze Textures: GTA V / FiveM .ytd texture compressor",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder"
+  },
+  "build": {
+    "appId": "com.example.squeeze.textures",
+    "productName": "Squeeze Textures",
+    "files": [
+      "main.js",
+      "preload.js",
+      "jobs.js",
+      "ytd.js",
+      "ytd-recompress.js",
+      "ytd-worker.js",
+      "index.html",
+      "package.json",
+      "squeeze.ico"
+    ],
+    "asarUnpack": [
+      "ytd.js",
+      "ytd-recompress.js",
+      "ytd-worker.js"
+    ],
+    "win": {
+      "icon": "squeeze.ico",
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "artifactName": "${productName} Setup ${version}.${ext}"
+    },
+    "nsis": {
+      "installerIcon": "squeeze.ico",
+      "uninstallerIcon": "squeeze.ico",
+      "installerHeaderIcon": "squeeze.ico",
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "runAfterFinish": true,
+      "shortcutName": "Squeeze Textures",
+      "uninstallDisplayName": "Squeeze Textures"
+    },
+    "mac": {
+      "target": "dmg"
+    },
+    "linux": {
+      "target": "AppImage"
+    },
+    "artifactName": "${productName} ${version}.${ext}",
+    "portable": {
+      "artifactName": "${productName} Portable ${version}.${ext}"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.3.3",
+    "electron-builder": "^26.18.0"
+  },
+  "productName": "Squeeze Textures"
+}
