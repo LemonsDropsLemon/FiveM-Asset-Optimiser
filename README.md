@@ -53,3 +53,6 @@ All compression takes place locally on your device. Files are not uploaded to ex
 **Squeeze Textures - Shrink your .ytd files locally.**
 
 <img width="884" height="1287" alt="image" src="https://github.com/user-attachments/assets/49c8f746-1301-4b1d-afb4-7dd06339cdab" />
+
+Download
+https://github.com/LemonsDropsLemon/FiveM-Asset-Optimiser/releases/tag/1.0.0v
