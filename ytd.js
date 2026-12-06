@@ -179,28 +179,32 @@ function toDxt1(data, fmt, minAlpha) {
   return out;
 }
 
+const reachOf = sz => Math.ceil(sz / 4096) * 4096;
+const pageNeed = p => p.items.reduce((m, it) => Math.max(m, it.off + reachOf(it.sz)), p.used);
 function packInto(sizes, S) {
   const order = sizes.map((_, i) => i).sort((a, b) => sizes[b] - sizes[a] || a - b);
   const pages = [];
   for (const i of order) {
     const sz = sizes[i];
-    let page = pages.find(p => p.used + sz <= p.cap);
+    const reach = reachOf(sz);
+    let page = pages.find(p => p.used + reach <= p.cap);
     if (!page) {
-      const j = S.findIndex(x => x >= sz);
+      const j = S.findIndex(x => x >= reach);
       if (j < 0) return null;
       page = { cap: S[j], used: 0, items: [] }; pages.push(page);
     }
-    page.items.push({ i, off: page.used }); page.used += sz;
+    page.items.push({ i, off: page.used, sz }); page.used += sz;
   }
-  for (const p of pages) { p.j = S.findIndex(x => x >= p.used); p.cap = S[p.j]; }
+  for (const p of pages) { p.j = S.findIndex(x => x >= pageNeed(p)); p.cap = S[p.j]; }
   for (;;) {
     const counts = [0, 0, 0, 0, 0]; for (const p of pages) counts[p.j]++;
     const bad = counts.findIndex((c, j) => c > PAGE_LIMITS[j]);
     if (bad < 0) break;
     if (bad === 4) return null;
     const same = pages.filter(p => p.j === bad).sort((a, b) => a.used - b.used), a = same[0], b = same[1];
-    for (const it of b.items) a.items.push({ i: it.i, off: it.off + a.used });
-    a.used += b.used; a.j = S.findIndex(x => x >= a.used); a.cap = S[a.j];
+    for (const it of b.items) a.items.push({ i: it.i, off: it.off + a.used, sz: it.sz });
+    a.used += b.used; a.j = S.findIndex(x => x >= pageNeed(a)); a.cap = S[a.j];
+    if (a.j < 0) return null;
     pages.splice(pages.indexOf(b), 1);
   }
   return { pages, total: sum(pages.map(p => p.cap)) };
@@ -210,7 +214,7 @@ function planPages(sizes) {
   let best = null;
   for (let ss = 0; ss <= 15; ss++) {
     const unit = 0x200 * 2 ** ss, S = [16, 32, 64, 128, 256].map(m => unit * m);
-    if (S[4] < biggest) continue;
+    if (S[4] < reachOf(biggest)) continue;
     const r = packInto(sizes, S);
     if (!r || r.pages.length > MAX_GFX_PAGES) continue;
     if (!best || r.total < best.total || (r.total === best.total && r.pages.length < best.pages.length)) best = Object.assign(r, { ss, S });
@@ -271,24 +275,46 @@ async function shrinkBuffer(buf, rawOpts, onProgress) {
     }
     prog(15 + Math.round(15 * (t.i + 1) / textures.length));
   }
-  if (!resized && !converted && !palettised) return { ok: false, reason: 'ytd nothing to resize', detail: noMips ? noMips + ' without mip levels' : '' };
+  let repaired = 0;
+  for (const t of textures) {
+    t.units = (d.readUInt32LE(t.at + 0x40) >>> 12) & 0xFFFF; t.newUnits = sizeUnits(t.data.length);
+    const changed = t.data.length !== t.len || t.nfmt !== t.fmt;
+    t.fixSize = changed || t.units > t.newUnits;
+    if (t.fixSize && !changed) repaired++;
+  }
+  if (!resized && !converted && !palettised && !repaired) return { ok: false, reason: 'ytd nothing to resize', detail: noMips ? noMips + ' without mip levels' : '' };
   prog(30);
 
   const sizes = textures.map(t => alignUp(t.data.length));
-  const plan = planPages(sizes);
+  let sameLayout = textures.every(t => t.data.length === t.len && t.nfmt === t.fmt && t.nw === t.w && t.nh === t.h && t.nlevels === t.levels);
+  if (sameLayout) {
+    for (const t of textures) {
+      const pg = h.gfx.pages.find(p => t.off >= p.start && t.off < p.start + p.size);
+      if (!pg || t.off + (t.fixSize ? t.newUnits : t.units) * 4096 > pg.start + pg.size) { sameLayout = false; break; }
+    }
+  }
+  const plan = sameLayout ? { pages: h.gfx.pages, total: h.gfx.total } : planPages(sizes);
   if (!plan) return { ok: false, reason: 'ytd unsupported' };
-  for (const p of plan.pages) for (const it of p.items) { textures[it.i].noff = p.start + it.off; }
+  if (sameLayout) for (const t of textures) t.noff = t.off;
+  else for (const p of plan.pages) for (const it of p.items) { textures[it.i].noff = p.start + it.off; }
 
   const gfxNew = Buffer.alloc(plan.total);
   for (const t of textures) t.data.copy(gfxNew, t.noff);
+  const own = new Set(textures.map(t => t.at + 0x70));
+  for (let o = 0; o + 8 <= sysSize; o += 8) {
+    if (own.has(o) || d.readUInt32LE(o + 4) !== 0) continue;
+    const lo = d.readUInt32LE(o);
+    if (lo >>> 28 === 6 && lo - GFX_BASE < gfxOld.length) return { ok: false, reason: 'ytd stray pointer', detail: 'system offset 0x' + o.toString(16) };
+  }
   const sysNew = Buffer.from(d.subarray(0, sysSize));
   for (const t of textures) {
     sysNew.writeUInt16LE(t.nw, t.at + 0x50); sysNew.writeUInt16LE(t.nh, t.at + 0x52);
     sysNew.writeUInt16LE(t.nstride, t.at + 0x56); sysNew.writeUInt32LE(t.nfmt, t.at + 0x58); sysNew[t.at + 0x5D] = t.nlevels;
     sysNew.writeUInt32LE(GFX_BASE + t.noff, t.at + 0x70); sysNew.writeUInt32LE(0, t.at + 0x74);
+    if (t.fixSize) sysNew.writeUInt32LE(((sysNew.readUInt32LE(t.at + 0x40) & 0xF0000FFF) | (t.newUnits << 12)) >>> 0, t.at + 0x40);
   }
   sysNew[pagesInfo + 9] = plan.pages.length;
-  const newGfxFlags = encodeFlags(h.gfxFlags, plan.ss, plan.counts);
+  const newGfxFlags = sameLayout ? h.gfxFlags : encodeFlags(h.gfxFlags, plan.ss, plan.counts);
 
   const packed = await deflateRawAsync(Buffer.concat([sysNew, gfxNew]), { level: 9, memLevel: 9 });
   prog(85);
@@ -306,6 +332,7 @@ async function shrinkBuffer(buf, rawOpts, onProgress) {
   if (converted) parts.push(converted + ' alpha removed');
   if (palettised) parts.push(palettised + ' colour-reduced');
   let note = parts.join(', ') + ' of ' + textures.length + ' textures';
+  if (repaired) note += ', ' + repaired + ' size fields fixed';
   if (noMips) note += ', ' + noMips + ' without mips kept';
   return { ok: true, buffer: out, note, stats: { textures: textures.length, resized, converted, palettised, noMips, gfxBefore: h.gfx.total, gfxAfter: plan.total, pages: plan.pages.length } };
 }
@@ -328,6 +355,10 @@ async function verify(out, src, textures, pageCount, opts) {
     if (r.off % ALIGN) return 'alignment ' + t.name;
     for (let o = 0x50; o < 0x5E; o++) patched.add(t.at + o);
     for (let o = 0x70; o < 0x78; o++) patched.add(t.at + o);
+    if (t.fixSize) {
+      for (let o = 0x40; o < 0x44; o++) patched.add(t.at + o);
+      if (((d.readUInt32LE(t.at + 0x40) >>> 12) & 0xFFFF) * 4096 < t.data.length) return 'size field ' + t.name;
+    }
   }
   patched.add(body.pagesInfo + 9);
   const before = d.subarray(0, h.sys.total);
@@ -336,6 +367,8 @@ async function verify(out, src, textures, pageCount, opts) {
   for (let i = 0; i < before.length; i++) if (before[i] !== srcInfl[i] && !patched.has(i)) return 'unexpected system change at 0x' + i.toString(16);
   return '';
 }
+
+const sizeUnits = n => Math.min(0xFFFF, Math.ceil((Math.ceil(n / ALIGN) * ALIGN) / 4096));
 
 function readBig(p, size) {
   if (size < 2 * GB - 1048576) return fs.readFileSync(p);
