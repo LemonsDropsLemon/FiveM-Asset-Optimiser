@@ -1,58 +1,69 @@
-# Squeeze-Textures
-A local desktop app that shrinks the textures inside GTA V / FiveM ".ytd" files :]
+# Squeeze Textures
 
-Download
-https://github.com/LemonsDropsLemon/FiveM-Asset-Optimiser/releases/tag/1.0.0v
+A local desktop app that shrinks the textures inside GTA V / FiveM `.ytd` files.
 
-Squeeze Textures reduces `.ytd` file sizes directly on your computer without uploading your files anywhere. It is the texture-only sibling of Squeeze.
+**Download:** https://github.com/LemonsDropsLemon/FiveM-Asset-Optimiser/releases/tag/1.0.2v
+
+Squeeze Textures reduces `.ytd` file sizes directly on your computer. Your files are never uploaded anywhere. It is the texture-only sibling of Squeeze.
 
 ## Features
 
-- Shrinks ".ytd" textures locally on your device
-- Drop single files or the first folder of a vehicle pack, every ".ytd" in every subfolder is found
-- Set the max texture size, normal / spec map size, colour count and alpha handling yourself
-- Exclusion tags: add as many as you like, and any texture whose name contains a tag gets its own size (for example "sign" for liveries inside of the YTD)
+- Shrinks `.ytd` textures locally on your device
+- Drop single files, or the first folder of a vehicle pack. Every `.ytd` in every subfolder is found
+- **Resizes any texture, with or without mip maps.** A 1024x1024 texture with a single mip can now be turned into 512x512
+- **Max texture size:** a hard limit that also catches anything above the higest texture target 4096
+- **Per-size rules:** choose a target for each of 4096, 2048, 1024, 512, 256 and 128 textures
+- **Custom size:** target an exact resolution of your choice
+- **Normal / spec maps (`_n`, `_s`):** give them their own size
+- **Exclusion tags:** add as many as you like. Any texture whose name contains a tag gets its own size (for example `sign` for liveries inside a YTD)
+- **Unused alpha removal:** converts DXT5 textures to DXT1 when the alpha is fully or nearly opaque
 - A live "What will happen" summary of your settings
-- Support for files up to 10 GB each (2 GB by default, change it under Advanced)
-- CPU usage settings and live progress for every file
+- CPU usage setting and live progress for every file
+- Files up to 10 GB each (2 GB by default, change it under Advanced)
 - Replace the originals in place, with an optional `.bak` backup
+- A compact window that starts at a sensible size, with a scrolling settings panel
 
-## How it works
+## How resizing works
 
-1. Every mip level of each texture is decoded to plain RGBA.
-2. The picture is reduced to a limited palette (median cut, like PNG-8).
-3. It is encoded back to the same DXT format with Squeeze's own encoder.
+1. **Mip levels are dropped first.** If a texture has spare mip levels, the biggest ones are removed (1024 becomes 512). This copies the remaining data byte for byte, so it is lossless.
+2. **Textures with no spare mips are resampled.** The picture is decoded, averaged down 2x2 per step, and encoded back to the same format. This adds a small amount of compression loss, so it is not lossless.
+3. **Alpha removal (optional).** DXT5 textures with unused alpha become DXT1, and the conversion is only applied when it leaves the picture unchanged.
 
-The simplified blocks deflate far better inside the ".ytd". Optionally it also drops the biggest mip levels (1024 becomes 512, copied byte for byte) and turns DXT5 textures with unused alpha into DXT1.
+Resampling works for DXT1, DXT3, DXT5, ATI1, ATI2 and the uncompressed formats (A8R8G8B8, X8R8G8B8, A8B8G8R8, A1R5G5B5, A8, L8).
 
-Textures that would look too different (under about 30 dB PSNR), or that don't get smaller, are left alone. Gen9 / Enhanced (`RSC8`) files are left unchanged.
+## Limitations
+
+- **BC7** textures with a single mip cannot be resized (no encoder yet). They are kept as they are.
+- Block-compressed textures must stay a multiple of 4 pixels in each direction. Sizes that cannot be halved cleanly are left alone.
+- Gen9 / Enhanced files are left unchanged, unsupported so far.
+- Textures that would not get smaller are left alone.
 
 ## Installation
 
-1. Download the setup and run it
+1. Download the setup from the release page
+2. Run it
 
 ## Using it
 
 1. Drop `.ytd` files or a vehicle pack folder onto the window
-2. Choose your sizes, colour reduction and exclusion tags
+2. Choose your sizes, exclusion tags and alpha handling
 3. Press **Compress files**
-4. Press **Replace** to overwrite the originals, or save copies to a new folder
+4. Press **Replace** to overwrite the originals (optionally keeping a `.bak` backup), or save copies to a new folder
 
-A file that changed after it was compressed is never overwritten.
+A file that changed after it was compressed is never overwritten. Backups are stored in a separate folder next to the one you added, so FiveM never loads them.
 
 ## Privacy
 
-All compression takes place locally on your device. Files are not uploaded to external servers like many browser sites
+All compression happens locally on your device. Nothing is uploaded to an external server.
 
 ## Requirements
+
 - Windows, macOS or Linux
-- A CPU
+- A CPU :)
 
 ---
+<img width="748" height="1087" alt="image" src="https://github.com/user-attachments/assets/ad1be1d6-3690-4ef6-a8cd-71343c2f4aa8" />
+
+**Download:** https://github.com/LemonsDropsLemon/FiveM-Asset-Optimiser/releases/tag/1.0.2v
 
 **Squeeze Textures - Shrink your .ytd files locally.**
-
-<img width="884" height="1287" alt="image" src="https://github.com/user-attachments/assets/49c8f746-1301-4b1d-afb4-7dd06339cdab" />
-
-Download
-https://github.com/LemonsDropsLemon/FiveM-Asset-Optimiser/releases/tag/1.0.0v
