@@ -1,8 +1,8 @@
 'use strict';
 const zlib = require('zlib');
 const fs = require('fs');
-const { canResample, downscale, levelBytes } = require('./resample');
 const { promisify } = require('util');
+const recompress = require('./ytd-recompress');
 const inflateRawAsync = promisify(zlib.inflateRaw);
 const deflateRawAsync = promisify(zlib.deflateRaw);
 
@@ -119,46 +119,28 @@ function normalizeTags(v) {
   }
   return out;
 }
-const RULE_SIZES = [4096, 2048, 1024, 512, 256, 128];
-function normalizeRules(r) {
-  const out = {};
-  for (const s of RULE_SIZES) {
-    const v = r && r[s];
-    out[s] = CAPS.includes(Number(v)) && Number(v) < s ? Number(v) : 'keep';
-  }
-  return out;
-}
-function normalizeCustom(c) {
-  const size = Math.round(Number(c && c.size)), target = Number(c && c.target);
-  return size >= 16 && size <= 16384 && CAPS.includes(target) && target < size ? { size, target } : null;
-}
-function sizeRuleCap(o, dim) {
-  let c = o.rules[dim] && o.rules[dim] !== 'keep' ? o.rules[dim] : Infinity;
-  if (o.custom && o.custom.size === dim) c = Math.min(c, o.custom.target);
-  return c;
-}
 function normalizeOptions(o) {
   o = o || {};
-  const max = CAPS.includes(Number(o.max)) ? Number(o.max) : Infinity;
+  const max = o.max === 'keep' ? Infinity : (CAPS.includes(Number(o.max)) ? Number(o.max) : 1024);
   const pick = v => (v === 'keep' || CAPS.includes(Number(v))) ? (v === 'keep' ? 'keep' : Number(v)) : 'main';
   return {
     max,
-    rules: normalizeRules(o.rules),
-    custom: normalizeCustom(o.custom),
     normal: pick(o.normal),
     liveries: pick(o.liveries),
     liveryTags: normalizeTags(o.liveryTags != null ? o.liveryTags : (o.liveryText == null ? ['sign'] : o.liveryText)),
     maxInput: INPUT_CHOICES[o.maxFile] || MAX_INPUT,
     maxInflated: Math.max(MAX_INFLATED, (INPUT_CHOICES[o.maxFile] || MAX_INPUT) * 2),
-    alpha: o.alpha === 'exact' || o.alpha === 'near' ? o.alpha : 'off'
+    alpha: o.alpha === 'exact' || o.alpha === 'near' ? o.alpha : 'off',
+    colors: [32, 64, 128, 256].includes(Number(o.colors)) ? Number(o.colors) : 0,
+    minPsnr: 30
   };
 }
-function capFor(name, o, dim) {
+function capFor(name, o) {
   const lower = name.toLowerCase();
-  let c = sizeRuleCap(o, dim || 0);
-  if (o.liveryTags && o.liveryTags.some(t => lower.includes(t))) { if (o.liveries !== 'main') c = capOf(o.liveries, c); }
-  else if (isNormalOrSpec(name) && o.normal !== 'main') c = Math.min(c, capOf(o.normal, c));
-  return Math.min(c, o.max);
+  let sel = 'main';
+  if (o.liveryTags && o.liveryTags.some(t => lower.includes(t))) sel = o.liveries;
+  else if (isNormalOrSpec(name)) sel = o.normal;
+  return sel === 'main' ? o.max : capOf(sel, o.max);
 }
 
 const rgb565 = c => [((c >> 11) & 31) * 255 / 31 | 0, ((c >> 5) & 63) * 255 / 63 | 0, (c & 31) * 255 / 31 | 0];
@@ -261,11 +243,11 @@ async function shrinkBuffer(buf, rawOpts, onProgress) {
   const { textures, pagesInfo } = body;
   const sysSize = h.sys.total, gfxOld = d.subarray(sysSize);
 
-  let resized = 0, noMips = 0, converted = 0;
+  let resized = 0, noMips = 0, converted = 0, palettised = 0, saved = 0;
   const minAlpha = opts.alpha === 'exact' ? 255 : opts.alpha === 'near' ? 240 : 0;
   for (const t of textures) {
-    t.nw = t.w; t.nh = t.h; t.nstride = t.stride; t.nlevels = t.levels; t.drop = 0; t.nfmt = t.fmt; t.resample = null;
-    const cap = capFor(t.name, opts, Math.max(t.w, t.h)), block = BLOCK_FORMATS.has(t.fmt), minDim = block ? 4 : 1;
+    t.nw = t.w; t.nh = t.h; t.nstride = t.stride; t.nlevels = t.levels; t.drop = 0; t.nfmt = t.fmt;
+    const cap = capFor(t.name, opts), block = BLOCK_FORMATS.has(t.fmt), minDim = block ? 4 : 1;
     if (KNOWN_FORMATS.has(t.fmt) && Math.max(t.w, t.h) > cap) {
       while (Math.max(t.nw, t.nh) > cap) {
         const w2 = t.nw / 2, h2 = t.nh / 2, s2 = t.nstride / 2;
@@ -273,27 +255,24 @@ async function shrinkBuffer(buf, rawOpts, onProgress) {
         if (t.nlevels < 2 || !okDims) break;
         t.nw = w2; t.nh = h2; t.nstride = s2; t.nlevels--; t.drop++;
       }
-      // No spare mip levels left (e.g. a 1024x1024 texture with 1 mip): shrink the pixels themselves.
-      if (t.nlevels === 1 && Math.max(t.nw, t.nh) > cap && canResample(t.fmt) && t.nstride * t.nh === levelBytes(t.fmt, t.nw, t.nh)) {
-        let w2 = t.nw, h2 = t.nh, s2 = t.nstride, n = 0;
-        while (Math.max(w2, h2) > cap) {
-          const wn = w2 / 2, hn = h2 / 2, sn = s2 / 2;
-          if (!(Number.isInteger(wn) && Number.isInteger(hn) && Number.isInteger(sn) && wn >= minDim && hn >= minDim && (!block || (wn % 4 === 0 && hn % 4 === 0)))) break;
-          w2 = wn; h2 = hn; s2 = sn; n++;
-        }
-        if (n) { t.resample = { halves: n, w: t.nw, h: t.nh }; t.nw = w2; t.nh = h2; t.nstride = s2; }
-      }
-      if (t.drop || t.resample) resized++;
+      if (t.drop) resized++;
       else if (t.levels < 2) noMips++;
     }
     t.data = gfxOld.subarray(t.off + sum(t.sizes.slice(0, t.drop)), t.off + t.len);
-    if (t.resample) t.data = downscale(t.data, t.fmt, t.resample.w, t.resample.h, t.resample.halves);
     if (minAlpha && (t.fmt === FMT.DXT5 || t.fmt === FMT.DXT3) && t.nstride % 2 === 0
         && chain(t.nstride, t.nh, t.nlevels).every(n => n % 16 === 0)) {
       const c = toDxt1(t.data, t.fmt, minAlpha);
       if (c) { t.data = c; t.nfmt = FMT.DXT1; t.nstride /= 2; converted++; }
     }
     if (t.data.length !== sum(chain(t.nstride, t.nh, t.nlevels))) return { ok: false, reason: 'ytd unsupported' };
+    if (opts.colors && recompress.SUPPORTED.has(t.nfmt)) {
+      const cols = isNormalOrSpec(t.name) ? Math.min(256, opts.colors * 2) : opts.colors;
+      const r = recompress.recompressTexture(t, cols);
+      if (r && r.psnr >= opts.minPsnr) {
+        const [a, b] = await Promise.all([deflateRawAsync(t.data, { level: 6 }), deflateRawAsync(r.data, { level: 6 })]);
+        if (b.length < a.length * 0.97) { t.data = r.data; palettised++; saved += a.length - b.length; }
+      }
+    }
     prog(15 + Math.round(15 * (t.i + 1) / textures.length));
   }
   let repaired = 0;
@@ -303,7 +282,7 @@ async function shrinkBuffer(buf, rawOpts, onProgress) {
     t.fixSize = changed || t.units > t.newUnits;
     if (t.fixSize && !changed) repaired++;
   }
-  if (!resized && !converted && !repaired) return { ok: false, reason: 'ytd nothing to resize', detail: noMips ? noMips + ' without mip levels' : '' };
+  if (!resized && !converted && !palettised && !repaired) return { ok: false, reason: 'ytd nothing to resize', detail: noMips ? noMips + ' without mip levels' : '' };
   prog(30);
 
   const sizes = textures.map(t => alignUp(t.data.length));
@@ -351,10 +330,11 @@ async function shrinkBuffer(buf, rawOpts, onProgress) {
   const parts = [];
   if (resized) parts.push('resized ' + resized);
   if (converted) parts.push(converted + ' alpha removed');
+  if (palettised) parts.push(palettised + ' colour-reduced');
   let note = parts.join(', ') + ' of ' + textures.length + ' textures';
   if (repaired) note += ', ' + repaired + ' size fields fixed';
-  if (noMips) note += ', ' + noMips + ' unresizable kept';
-  return { ok: true, buffer: out, note, stats: { textures: textures.length, resized, converted, noMips, gfxBefore: h.gfx.total, gfxAfter: plan.total, pages: plan.pages.length } };
+  if (noMips) note += ', ' + noMips + ' without mips kept';
+  return { ok: true, buffer: out, note, stats: { textures: textures.length, resized, converted, palettised, noMips, gfxBefore: h.gfx.total, gfxAfter: plan.total, pages: plan.pages.length } };
 }
 
 async function verify(out, src, textures, pageCount, opts) {
