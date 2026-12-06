@@ -2,7 +2,7 @@
 
 A local desktop app that shrinks the textures inside GTA V / FiveM `.ytd` files.
 
-**Download:** https://github.com/LemonsDropsLemon/FiveM-Asset-Optimiser/releases/tag/1.0.2v
+**Download:** https://github.com/LemonsDropsLemon/FiveM-Asset-Optimiser/releases/tag/1.1.2v
 
 Squeeze Textures reduces `.ytd` file sizes directly on your computer. Your files are never uploaded anywhere. It is the texture-only sibling of Squeeze.
 
@@ -64,6 +64,6 @@ All compression happens locally on your device. Nothing is uploaded to an extern
 ---
 <img width="748" height="1087" alt="image" src="https://github.com/user-attachments/assets/ad1be1d6-3690-4ef6-a8cd-71343c2f4aa8" />
 
-**Download:** https://github.com/LemonsDropsLemon/FiveM-Asset-Optimiser/releases/tag/1.0.2v
+**Download:** https://github.com/LemonsDropsLemon/FiveM-Asset-Optimiser/releases/tag/1.1.2v
 
 **Squeeze Textures - Shrink your .ytd files locally.**
