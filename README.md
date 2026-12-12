@@ -61,6 +61,10 @@ All compression happens locally on your device. Nothing is uploaded to an extern
 - Windows, macOS or Linux
 - A CPU :)
 
+## Support
+Im always open for help, join my discord!
+https://discord.gg/SB3AUSYJYN
+
 ---
 <img width="748" height="1087" alt="image" src="https://github.com/user-attachments/assets/ad1be1d6-3690-4ef6-a8cd-71343c2f4aa8" />
 
