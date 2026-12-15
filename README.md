@@ -33,7 +33,6 @@ Resampling works for DXT1, DXT3, DXT5, ATI1, ATI2 and the uncompressed formats (
 
 ## Limitations
 
-- **BC7** textures with a single mip cannot be resized (no encoder yet). They are kept as they are.
 - Block-compressed textures must stay a multiple of 4 pixels in each direction. Sizes that cannot be halved cleanly are left alone.
 - Gen9 / Enhanced files are left unchanged, unsupported so far.
 - Textures that would not get smaller are left alone.
