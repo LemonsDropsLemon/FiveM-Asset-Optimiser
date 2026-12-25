@@ -2,6 +2,11 @@
 
 Offline texture compressor for GTA V / FiveM `.ytd` files. Copyright (c) 2026 Lemon.
 
+## Download: https://github.com/LemonsDropsLemon/FiveM-Asset-Optimiser/releases
+
+<img width="1041" height="763" alt="image" src="https://github.com/user-attachments/assets/4083595c-f585-49f1-893d-4fb346c2028e" />
+
+
 ## Build
 
 You need [Node.js](https://nodejs.org) and, once, [Rust](https://rustup.rs) (current stable).
