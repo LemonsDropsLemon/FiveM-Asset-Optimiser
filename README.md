@@ -7,7 +7,7 @@
 <a href="https://github.com/LemonsDropsLemon/FiveM-Asset-Optimiser/releases"><img alt="Release 1.0.0" src="https://img.shields.io/badge/release-1.0.0-CD592F?style=for-the-badge&labelColor=2A2120"></a>
 <img alt="Windows 10 and 11" src="https://img.shields.io/badge/windows-10%20%7C%2011-A8431F?style=for-the-badge&labelColor=2A2120">
 <img alt="Built with Rust" src="https://img.shields.io/badge/built%20with-Rust-E06A3D?style=for-the-badge&labelColor=2A2120&logo=rust&logoColor=white">
-<a href="LICENSE"><img alt="PolyForm Noncommercial License licence" src="https://img.shields.io/badge/licence-MIT-F28F67?style=for-the-badge&labelColor=2A2120"></a>
+<a href="https://github.com/LemonsDropsLemon/FiveM-Asset-Optimiser/commit/6e54be96f32bac01570f2d11f49f0b3ffc3165e4"><img alt="PolyForm Noncommercial License" src="https://img.shields.io/badge/licence-PolyForm%20Noncommercial-F28F67?style=for-the-badge&labelColor=2A2120"></a>
 
 ### [⬇ Download Squeeze Textures](https://github.com/LemonsDropsLemon/FiveM-Asset-Optimiser/releases)
 
@@ -43,7 +43,7 @@
 - **Changed files** are left alone: an original edited after it was compressed is not replaced.
 
 <details>
-<summary><b> How resizing works</b></summary>
+<summary><b>How resizing works</b></summary>
 
 <br>
 
@@ -71,7 +71,7 @@ Gen9 / Enhanced (RSC8) files are not supported.
 </details>
 
 <details>
-<summary><b>Build from source</b></summary>
+<summary><b>🛠️ Build from source</b></summary>
 
 <br>
 
@@ -90,5 +90,5 @@ npm test        # run the engine and safety tests
 </details>
 
 <div align="center">
-<sub>Copyright © 2026 Lemon</sub>
+<sub>Copyright © 2026 Lemon. Licensed under the <a href="LICENSE">PolyForm Noncommercial License 1.0.0</a>.</sub>
 </div>
