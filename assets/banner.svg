@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 220" width="880" height="220" role="img" aria-label="Squeeze Textures: texture compressor for GTA V and FiveM">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E06A3D"/><stop offset="0.55" stop-color="#A8431F"/><stop offset="1" stop-color="#2A1814"/>
+    </linearGradient>
+    <clipPath id="c"><rect width="880" height="220" rx="14"/></clipPath>
+  </defs>
+  <g clip-path="url(#c)">
+    <rect width="880" height="220" fill="url(#g)"/>
+    <path fill="#F28F67" fill-opacity="0.28" d="M0 172 C150 150 290 205 450 190 S730 145 880 168 V220 H0 Z"/>
+    <path fill="#FFFFFF" fill-opacity="0.12" d="M0 190 C180 215 330 168 520 188 S760 215 880 196 V220 H0 Z"/>
+  </g>
+  <g fill="#FFFFFF" text-anchor="middle" font-family="'Open Sans','Segoe UI',Helvetica,Arial,sans-serif">
+    <text x="440" y="106" font-size="62" font-weight="700">Squeeze Textures</text>
+    <text x="440" y="142" font-size="19" font-weight="600">Texture compressor for GTA V and FiveM</text>
+  </g>
+</svg>
