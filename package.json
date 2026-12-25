@@ -1,0 +1,13 @@
+{
+  "name": "squeeze-textures",
+  "version": "1.0.0",
+  "description": "Squeeze Textures: offline GTA V / FiveM .ytd texture compressor",
+  "author": "Lemon",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "dev": "node scripts/run.js dev",
+    "dist": "node scripts/run.js dist",
+    "test": "node scripts/run.js test"
+  }
+}
