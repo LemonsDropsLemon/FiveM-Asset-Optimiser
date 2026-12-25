@@ -2,8 +2,6 @@
 
 <img src="assets/banner.svg" alt="Squeeze Textures" width="100%">
 
-<img src="assets/logo.png" alt="Squeeze Textures logo" width="96">
-
 <img src="assets/typing.svg" alt="Shrink your .ytd files offline" width="640">
 
 <a href="https://github.com/LemonsDropsLemon/FiveM-Asset-Optimiser/releases"><img alt="Release 1.0.0" src="https://img.shields.io/badge/release-1.0.0-CD592F?style=for-the-badge&labelColor=2A2120"></a>
