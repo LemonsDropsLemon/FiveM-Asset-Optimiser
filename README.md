@@ -7,7 +7,7 @@
 <a href="https://github.com/LemonsDropsLemon/FiveM-Asset-Optimiser/releases"><img alt="Release 1.0.0" src="https://img.shields.io/badge/release-1.0.0-CD592F?style=for-the-badge&labelColor=2A2120"></a>
 <img alt="Windows 10 and 11" src="https://img.shields.io/badge/windows-10%20%7C%2011-A8431F?style=for-the-badge&labelColor=2A2120">
 <img alt="Built with Rust" src="https://img.shields.io/badge/built%20with-Rust-E06A3D?style=for-the-badge&labelColor=2A2120&logo=rust&logoColor=white">
-<a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-F28F67?style=for-the-badge&labelColor=2A2120"></a>
+<a href="LICENSE"><img alt="PolyForm Noncommercial License licence" src="https://img.shields.io/badge/licence-MIT-F28F67?style=for-the-badge&labelColor=2A2120"></a>
 
 ### [⬇ Download Squeeze Textures](https://github.com/LemonsDropsLemon/FiveM-Asset-Optimiser/releases)
 
